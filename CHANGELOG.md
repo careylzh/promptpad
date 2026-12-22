@@ -6,6 +6,8 @@ User-visible changes, newest first. Version source: `VERSION`. Release process:
 ## [Unreleased]
 
 ### 2026-12-22
+- **Current-line focus:** editor text is light grey; the line holding the cursor (or every line a
+  selection touches) is a darker grey. Display-only colouring; the stored text is unchanged.
 - **Clean slate on every launch:** the previous page is stashed (dated `.md` in
   `~/Library/Application Support/PromptPad/Stash/`) and the editor opens empty. New "Stashed" menu
   restores any earlier page or shows the folder in Finder.

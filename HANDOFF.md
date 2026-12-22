@@ -5,7 +5,7 @@ Current state + where to look. History → [CHANGELOG.md](CHANGELOG.md); open wo
 
 ## State (2026-12-22)
 - `main`, version `0.1.0` (`VERSION`), no release tags yet. Not distributed beyond local DMGs.
-- Gate green: `scripts/verify.sh --all` → build, 55 XCTest, iOS compile, app bundle all PASS.
+- Gate green: `scripts/verify.sh --all` → build, 65 XCTest, iOS compile, app bundle all PASS.
 - Markdown preview feature-complete for the PRD syntax list (TODO.md ▸ Done).
 - Agent workflow added today: CLAUDE.md, four agents in `.claude/agents/`, `scripts/verify.sh`, CI
   (`.github/workflows/ci.yml`, runs `verify.sh --app` on macos-latest — first run not yet observed).

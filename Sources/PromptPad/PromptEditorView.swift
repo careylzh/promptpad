@@ -33,7 +33,9 @@ private struct PlainTextEditor: NSViewRepresentable {
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
 
-        let textView = MarkdownTextView(frame: .zero)
+        // TextKit 1: the current-line shading uses layout-manager temporary attributes,
+        // which colour the display only and never touch the stored text.
+        let textView = MarkdownTextView(usingTextLayoutManager: false)
         textView.delegate = context.coordinator
         textView.onApplyMarkdownBold = {
             context.coordinator.applyMarkdownBold()
@@ -45,7 +47,7 @@ private struct PlainTextEditor: NSViewRepresentable {
         textView.importsGraphics = false
         textView.allowsUndo = true
         textView.drawsBackground = false
-        textView.textColor = .secondaryLabelColor
+        textView.textColor = Self.textColor
         textView.insertionPointColor = .labelColor
         textView.font = Self.editorFont()
         textView.defaultParagraphStyle = Self.paragraphStyle()
@@ -79,6 +81,7 @@ private struct PlainTextEditor: NSViewRepresentable {
         scrollView.documentView = textView
         context.coordinator.textView = textView
         context.coordinator.requestFocusIfNeeded()
+        context.coordinator.updateActiveLine(in: textView)
 
         return scrollView
     }
@@ -103,8 +106,12 @@ private struct PlainTextEditor: NSViewRepresentable {
             textView.setSelectedRange(clampedRange)
         }
 
+        context.coordinator.updateActiveLine(in: textView)
         context.coordinator.requestFocusIfNeeded()
     }
+
+    static let textColor = NSColor.labelColor.withAlphaComponent(PromptPadStyle.editorTextOpacity)
+    static let activeLineColor = NSColor.labelColor.withAlphaComponent(PromptPadStyle.editorActiveLineOpacity)
 
     private static func editorFont() -> NSFont {
         NSFont(name: PromptPadStyle.editorFontName, size: PromptPadStyle.editorFontSize)
@@ -123,7 +130,7 @@ private struct PlainTextEditor: NSViewRepresentable {
     private static func typingAttributes() -> [NSAttributedString.Key: Any] {
         [
             .font: editorFont(),
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: textColor,
             .paragraphStyle: paragraphStyle()
         ]
     }
@@ -153,6 +160,7 @@ private struct PlainTextEditor: NSViewRepresentable {
 
             text.wrappedValue = textView.string
             updateSelection(from: textView)
+            updateActiveLine(in: textView)
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -161,6 +169,29 @@ private struct PlainTextEditor: NSViewRepresentable {
             }
 
             updateSelection(from: textView)
+            updateActiveLine(in: textView)
+        }
+
+        /// Light grey everywhere, darker grey on the cursor's line — display-only colouring.
+        func updateActiveLine(in textView: NSTextView) {
+            guard let layoutManager = textView.layoutManager else {
+                return
+            }
+            let fullRange = NSRange(location: 0, length: (textView.string as NSString).length)
+            layoutManager.removeTemporaryAttribute(.foregroundColor, forCharacterRange: fullRange)
+
+            let range = textView.selectedRange()
+            let activeRange = EditorLineFocus.activeLineRange(
+                in: textView.string,
+                selection: EditorSelection(location: range.location, length: range.length)
+            )
+            if activeRange.length > 0 {
+                layoutManager.addTemporaryAttribute(
+                    .foregroundColor,
+                    value: PlainTextEditor.activeLineColor,
+                    forCharacterRange: activeRange
+                )
+            }
         }
 
         func requestFocusIfNeeded() {
@@ -241,7 +272,7 @@ private struct PlainTextEditor: UIViewRepresentable {
         textView.delegate = context.coordinator
         textView.text = text
         textView.backgroundColor = .clear
-        textView.textColor = .secondaryLabel
+        textView.textColor = Self.textColor
         textView.tintColor = .label
         textView.font = Self.editorFont()
         textView.typingAttributes = Self.typingAttributes()
@@ -261,6 +292,7 @@ private struct PlainTextEditor: UIViewRepresentable {
         textView.alwaysBounceVertical = true
         context.coordinator.textView = textView
         context.coordinator.requestFocusIfNeeded()
+        context.coordinator.updateActiveLine(in: textView)
         return textView
     }
 
@@ -280,8 +312,12 @@ private struct PlainTextEditor: UIViewRepresentable {
             textView.selectedRange = clampedRange
         }
 
+        context.coordinator.updateActiveLine(in: textView)
         context.coordinator.requestFocusIfNeeded()
     }
+
+    static let textColor = UIColor.label.withAlphaComponent(PromptPadStyle.editorTextOpacity)
+    static let activeLineColor = UIColor.label.withAlphaComponent(PromptPadStyle.editorActiveLineOpacity)
 
     private static func editorFont() -> UIFont {
         UIFont(name: PromptPadStyle.editorFontName, size: PromptPadStyle.editorFontSize)
@@ -300,7 +336,7 @@ private struct PlainTextEditor: UIViewRepresentable {
     private static func typingAttributes() -> [NSAttributedString.Key: Any] {
         [
             .font: editorFont(),
-            .foregroundColor: UIColor.secondaryLabel,
+            .foregroundColor: textColor,
             .paragraphStyle: paragraphStyle()
         ]
     }
@@ -326,10 +362,30 @@ private struct PlainTextEditor: UIViewRepresentable {
         func textViewDidChange(_ textView: UITextView) {
             text.wrappedValue = textView.text
             updateSelection(from: textView)
+            updateActiveLine(in: textView)
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             updateSelection(from: textView)
+            updateActiveLine(in: textView)
+        }
+
+        /// UIKit has no temporary attributes; recolouring the storage changes attributes only,
+        /// never the characters, and the plain-text binding ignores attributes.
+        func updateActiveLine(in textView: UITextView) {
+            let storage = textView.textStorage
+            let fullRange = NSRange(location: 0, length: storage.length)
+            let range = textView.selectedRange
+            let activeRange = EditorLineFocus.activeLineRange(
+                in: textView.text,
+                selection: EditorSelection(location: range.location, length: range.length)
+            )
+            storage.beginEditing()
+            storage.addAttribute(.foregroundColor, value: PlainTextEditor.textColor, range: fullRange)
+            if activeRange.length > 0 {
+                storage.addAttribute(.foregroundColor, value: PlainTextEditor.activeLineColor, range: activeRange)
+            }
+            storage.endEditing()
         }
 
         func requestFocusIfNeeded() {
