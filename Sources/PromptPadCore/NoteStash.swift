@@ -34,18 +34,9 @@ public protocol NoteStash {
 }
 
 public enum NoteStashPolicy {
-    /// True when the document holds text that was last edited on an earlier calendar day than
-    /// `now`, so the app should open on a clean slate.
-    public static func shouldStartFresh(
-        text: String,
-        lastModified: Date?,
-        now: Date,
-        calendar: Calendar = .current
-    ) -> Bool {
-        guard let lastModified, !isBlank(text) else {
-            return false
-        }
-        return calendar.startOfDay(for: lastModified) < calendar.startOfDay(for: now)
+    /// The app opens empty every launch: any non-blank page is stashed first.
+    public static func shouldStartFresh(text: String) -> Bool {
+        !isBlank(text)
     }
 
     public static func isBlank(_ text: String) -> Bool {

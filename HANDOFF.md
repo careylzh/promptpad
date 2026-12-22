@@ -11,7 +11,7 @@ Current state + where to look. History → [CHANGELOG.md](CHANGELOG.md); open wo
   (`.github/workflows/ci.yml`, runs `verify.sh --app` on macos-latest — first run not yet observed).
 
 ## In flight
-- Stash-on-open + dustbin shipped in code (55 tests green); **visual check pending** — open the app,
+- Stash-on-open + dustbin shipped in code (55 tests green); every launch opens empty; **visual check pending** — open the app,
   throw a page in the bin, restore it from "Stashed".
 
 ## Gotchas worth repeating

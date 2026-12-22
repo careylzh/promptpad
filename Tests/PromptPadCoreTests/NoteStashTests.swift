@@ -15,55 +15,46 @@ final class NoteStashTests: XCTestCase {
 
     // MARK: Policy
 
-    func testStartsFreshWhenTextWasLastEditedOnAnEarlierDay() {
-        XCTAssertTrue(NoteStashPolicy.shouldStartFresh(
-            text: "old notes", lastModified: date(21, 23, 59), now: date(22, 0, 1), calendar: calendar
-        ))
+    func testStartsFreshWheneverThereIsText() {
+        XCTAssertTrue(NoteStashPolicy.shouldStartFresh(text: "notes from five minutes ago"))
     }
 
-    func testKeepsTextEditedEarlierToday() {
-        XCTAssertFalse(NoteStashPolicy.shouldStartFresh(
-            text: "today's notes", lastModified: date(22, 0, 1), now: date(22, 18), calendar: calendar
-        ))
-    }
-
-    func testNothingToStashWhenTextIsBlankOrFileMissing() {
-        XCTAssertFalse(NoteStashPolicy.shouldStartFresh(
-            text: " \n\n\t", lastModified: date(1, 9), now: date(22, 9), calendar: calendar
-        ))
-        XCTAssertFalse(NoteStashPolicy.shouldStartFresh(
-            text: "notes", lastModified: nil, now: date(22, 9), calendar: calendar
-        ))
+    func testNothingToStashWhenTextIsBlank() {
+        XCTAssertFalse(NoteStashPolicy.shouldStartFresh(text: ""))
+        XCTAssertFalse(NoteStashPolicy.shouldStartFresh(text: " \n\n\t"))
     }
 
     // MARK: Model
 
-    func testStartFreshStashesOldTextUnderItsLastEditedDateAndClearsEditor() throws {
-        let persistence = StubPersistence(text: "yesterday's prompt")
+    func testStartFreshStashesTextUnderItsLastEditedDateAndClearsEditor() throws {
+        let persistence = StubPersistence(text: "earlier prompt")
         let stash = InMemoryNoteStash()
         let model = try PromptEditorModel(loadingFrom: persistence)
 
-        let started = try model.startFreshIfStale(
-            lastModified: date(21, 17), now: date(22, 9), stash: stash, calendar: calendar
-        )
+        let started = try model.startFresh(lastModified: date(22, 8, 55), now: date(22, 9), stash: stash)
 
         XCTAssertTrue(started)
         XCTAssertEqual(model.text, "")
         XCTAssertEqual(persistence.text, "")
         let notes = try stash.notes()
-        XCTAssertEqual(notes.map(\.text), ["yesterday's prompt"])
-        XCTAssertEqual(notes.map(\.date), [date(21, 17)])
+        XCTAssertEqual(notes.map(\.text), ["earlier prompt"])
+        XCTAssertEqual(notes.map(\.date), [date(22, 8, 55)])
     }
 
-    func testStartFreshLeavesSameDayTextAlone() throws {
-        let persistence = StubPersistence(text: "still working")
+    func testStartFreshFallsBackToNowWhenLastEditUnknown() throws {
         let stash = InMemoryNoteStash()
-        let model = try PromptEditorModel(loadingFrom: persistence)
+        let model = PromptEditorModel(text: "x", persistence: StubPersistence(text: "x"))
 
-        XCTAssertFalse(try model.startFreshIfStale(
-            lastModified: date(22, 8), now: date(22, 9), stash: stash, calendar: calendar
-        ))
-        XCTAssertEqual(model.text, "still working")
+        try model.startFresh(lastModified: nil, now: date(22, 9), stash: stash)
+
+        XCTAssertEqual(try stash.notes().map(\.date), [date(22, 9)])
+    }
+
+    func testStartFreshWithEmptyPageStashesNothing() throws {
+        let stash = InMemoryNoteStash()
+        let model = PromptEditorModel(text: "  \n", persistence: StubPersistence(text: "  \n"))
+
+        XCTAssertFalse(try model.startFresh(lastModified: date(22, 8), now: date(22, 9), stash: stash))
         XCTAssertTrue(try stash.notes().isEmpty)
     }
 

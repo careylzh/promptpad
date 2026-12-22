@@ -213,9 +213,9 @@ private struct EditorWindow: View {
             let stash = FileNoteStash(directoryURL: stashDirectory, fileManager: fileManager)
             let editor = (try? PromptEditorModel(loadingFrom: persistence))
                 ?? PromptEditorModel(persistence: persistence)
-            // Clean slate each day: yesterday's page moves to the stash, never deleted.
+            // Every launch opens empty: the previous page moves to the stash, never deleted.
             // If stashing fails the text stays on the page.
-            try? editor.startFreshIfStale(
+            try? editor.startFresh(
                 lastModified: persistence.lastModified(),
                 now: Date(),
                 stash: stash

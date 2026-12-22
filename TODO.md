@@ -32,6 +32,6 @@ State → [HANDOFF.md](HANDOFF.md); history → [CHANGELOG.md](CHANGELOG.md). Cl
 * [x] add image icon to app. Done: the generated PromptPad icon is packaged as native ICNS sizes, bundled, and declared in `Info.plist` by the app build script.
 
 ## Open
-- [x] stash old notes on open: start each day on a clean slate; earlier text is kept, not deleted, and can be reopened. Done: a page last edited on an earlier day moves to `~/Library/Application Support/PromptPad/Stash/` on launch; the "Stashed" menu restores any note (swapping the current page into the stash) or shows the folder in Finder; `NoteStashTests` (13) and `swift test` passed. VISUAL CHECK PENDING.
+- [x] stash old notes on open: start on a clean slate (changed 2026-12-22: every launch, not just each new day); earlier text is kept, not deleted, and can be reopened. Done: on every launch the previous page moves to `~/Library/Application Support/PromptPad/Stash/` on launch; the "Stashed" menu restores any note (swapping the current page into the stash) or shows the folder in Finder; `NoteStashTests` (13) and `swift test` passed. VISUAL CHECK PENDING.
 - [x] dustbin button, bottom-right (SF Symbol, gray overlay): clears the editor with a cute classic-Mac/Win98-style animation; cleared text is stashed, not lost. Done: the page crumples into the corner, the bin plays Finder's empty-trash sound, turns full and bounces/wiggles (reduce-motion respected); `swift test` passed. VISUAL CHECK PENDING.
 - [ ] split Markdown tests out of `EditorPersistenceTests.swift` (KNOWN_ISSUES #3).

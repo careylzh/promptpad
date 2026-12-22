@@ -12,8 +12,8 @@ SwiftPM only — no Xcode project, no third-party dependencies (`Package.swift`,
 - `Sources/PromptPadCore/` — all testable logic: persistence (`EditorPersistence.swift`), the editor
   model + import/export + Cmd+B bold (`PromptEditorModel.swift`), the Markdown preview parser
   (`MarkdownPreviewContent.swift`), style tokens.
-  `NoteStash.swift` keeps earlier pages as dated `.md` files in `…/PromptPad/Stash/` (daily clean
-  slate on launch, dustbin, restore) — never deletes user text.
+  `NoteStash.swift` keeps earlier pages as dated `.md` files in `…/PromptPad/Stash/` (empty page on
+  every launch, dustbin, restore) — never deletes user text.
 - `Sources/PromptPad/` — thin SwiftUI/AppKit shell: `PromptPadApp.swift` (entry, model wiring,
   smoke fixtures, import/export UI), `PromptEditorView.swift`, `StructuredMarkdownPreviewView.swift`.
 - `Tests/PromptPadCoreTests/` — XCTest. Product spec: `tasks/prd-promptpad-macos-app.md`.
@@ -60,7 +60,7 @@ prove the preview looks right.** Add new preview syntax to `markdownPreviewSmoke
 ## Invariants — do not break
 - **Never launch the app without a smoke flag in automation.** A plain launch autosaves to the
   user's real document, `~/Library/Application Support/PromptPad/prompt.txt`, on every keystroke.
-  A plain launch can also move yesterday's page into `…/PromptPad/Stash/`.
+  A plain launch also moves the previous page into `…/PromptPad/Stash/`.
   Tests use in-memory persistence / `InMemoryNoteStash`; never point a test at the real paths.
 - **User text is never deleted** — clearing means stashing; restoring stashes the current page first.
 - **Logic lives in PromptPadCore, with a test.** Views render; they do not parse Markdown, transform

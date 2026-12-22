@@ -51,21 +51,14 @@ public final class PromptEditorModel: ObservableObject {
         try persistence.saveText(text)
     }
 
-    /// Opens on a clean slate when the document was last edited on an earlier day: the old text
-    /// is stashed under its last-edited date. Returns true if it started fresh.
+    /// Opens on a clean slate: any text left from the last session is stashed under the date it
+    /// was last edited (`now` if unknown), then the editor is cleared. Returns true if it stashed.
     @discardableResult
-    public func startFreshIfStale(
-        lastModified: Date?,
-        now: Date,
-        stash: NoteStash,
-        calendar: Calendar = .current
-    ) throws -> Bool {
-        guard NoteStashPolicy.shouldStartFresh(
-            text: text, lastModified: lastModified, now: now, calendar: calendar
-        ), let lastModified else {
+    public func startFresh(lastModified: Date?, now: Date, stash: NoteStash) throws -> Bool {
+        guard NoteStashPolicy.shouldStartFresh(text: text) else {
             return false
         }
-        try stashAndClear(into: stash, date: lastModified)
+        try stashAndClear(into: stash, date: lastModified ?? now)
         return true
     }
 
