@@ -27,4 +27,10 @@ final class PromptPadStyleTests: XCTestCase {
         let original = georgiaNaturalLineHeight + 8
         XCTAssertEqual(georgiaNaturalLineHeight + PromptPadStyle.editorLineSpacing, original * 1.1, accuracy: 0.001)
     }
+
+    func testCaretIsAThickSlowPulse() {
+        XCTAssertGreaterThanOrEqual(PromptPadStyle.caretWidth, 2, "thicker than the 1 pt system caret")
+        XCTAssertGreaterThanOrEqual(PromptPadStyle.caretPulseHalfPeriod * 2, 1.5, "slower than the ~1 s system blink")
+        XCTAssertLessThan(PromptPadStyle.caretPulseMinimumOpacity, PromptPadStyle.caretOpacity)
+    }
 }

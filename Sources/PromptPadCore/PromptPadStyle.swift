@@ -9,8 +9,14 @@ public enum PromptPadStyle {
     /// line pitch 36.3 pt — 10% more than the original 33 pt (spacing 8), per user 2026-12-22.
     public static let editorLineSpacing: Double = 11.3
     public static let editorPadding: Double = 44
-    /// Navbar words use the editor font at this size.
-    public static let navbarFontSize: Double = 15
+    /// Custom cursor: a thick grey bar that pulses (fades out and back) instead of blinking.
+    public static let caretWidth: Double = 3
+    public static let caretOpacity: Double = 0.5          // grey = label colour at this opacity
+    public static let caretPulseHalfPeriod: Double = 1.0  // seconds to fade out (and again to fade in)
+    public static let caretPulseMinimumOpacity: Double = 0.12
+
+    /// Navbar items are icon-only SF Symbols at this point size.
+    public static let navbarIconSize: Double = 19
     /// Text sits in a centred column this fraction of the window wide (poetry-style margins).
     public static let editorTextColumnFraction: Double = 0.5
 

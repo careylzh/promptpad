@@ -1,12 +1,10 @@
 import PromptPadCore
 import SwiftUI
 
-/// Navbar typography: every word in the top bar uses the editor's serif, so the chrome reads
-/// as part of the page. AppKit-backed styles (segmented pickers, borderless menus) ignore custom
-/// fonts, so these controls are drawn in SwiftUI.
+/// Navbar items are icon-only SF Symbols; the title becomes the tooltip and VoiceOver label.
+/// Menus are drawn in SwiftUI so the symbol size applies (AppKit menu styles ignore it).
 enum NavbarStyle {
-    static let font = Font.custom(PromptPadStyle.editorFontName, size: PromptPadStyle.navbarFontSize)
-    static let iconFont = Font.system(size: PromptPadStyle.navbarFontSize - 2)
+    static let iconFont = Font.system(size: PromptPadStyle.navbarIconSize, weight: .light)
 }
 
 struct NavbarLabel: View {
@@ -15,11 +13,10 @@ struct NavbarLabel: View {
     var showsMenuIndicator = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 3) {
             Image(systemName: systemImage)
                 .font(NavbarStyle.iconFont)
-            Text(title)
-                .font(NavbarStyle.font)
+                .frame(minWidth: 26, minHeight: 26)
             if showsMenuIndicator {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .semibold))
@@ -27,6 +24,8 @@ struct NavbarLabel: View {
         }
         .foregroundStyle(.secondary)
         .contentShape(Rectangle())
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 
@@ -41,7 +40,7 @@ extension View {
     }
 }
 
-/// Edit / Preview switch in the navbar font (replaces the system segmented control).
+/// Edit / Preview switch as two symbols (replaces the system segmented control).
 struct DisplayModeToggle: View {
     @Binding var mode: EditorDisplayMode
 
@@ -51,11 +50,10 @@ struct DisplayModeToggle: View {
                 Button {
                     mode = option
                 } label: {
-                    Text(option.title)
-                        .font(NavbarStyle.font)
+                    Image(systemName: option.systemImage)
+                        .font(NavbarStyle.iconFont)
                         .foregroundStyle(option == mode ? .primary : .secondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 3)
+                        .frame(width: 34, height: 28)
                         .background {
                             if option == mode {
                                 RoundedRectangle(cornerRadius: 5)
@@ -65,6 +63,8 @@ struct DisplayModeToggle: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(option.title)
+                .accessibilityLabel(option.title)
                 .accessibilityAddTraits(option == mode ? .isSelected : [])
             }
         }
@@ -72,5 +72,14 @@ struct DisplayModeToggle: View {
         .background(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.secondary.opacity(0.25)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Editor mode")
+    }
+}
+
+private extension EditorDisplayMode {
+    var systemImage: String {
+        switch self {
+        case .edit: return "pencil"
+        case .preview: return "eye"
+        }
     }
 }

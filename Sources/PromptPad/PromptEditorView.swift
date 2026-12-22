@@ -48,7 +48,7 @@ private struct PlainTextEditor: NSViewRepresentable {
         textView.allowsUndo = true
         textView.drawsBackground = false
         textView.textColor = Self.textColor
-        textView.insertionPointColor = .labelColor
+        textView.insertionPointColor = .clear  // MarkdownTextView draws its own pulsing bar
         textView.font = Self.editorFont()
         textView.defaultParagraphStyle = Self.paragraphStyle()
         textView.typingAttributes = Self.typingAttributes()
@@ -241,6 +241,170 @@ private struct PlainTextEditor: NSViewRepresentable {
 private final class MarkdownTextView: NSTextView {
     var onApplyMarkdownBold: (() -> Void)?
 
+    // MARK: Pulsing bar cursor
+    // The system caret is hidden (insertionPointColor = .clear); this layer-backed view replaces
+    // it with a thick grey bar that fades in and out.
+
+    private let caretView: NSView = {
+        let view = NSView()
+        view.wantsLayer = true
+        view.isHidden = true
+        return view
+    }()
+    private var lastCaretFrame: NSRect = .zero
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if caretView.superview == nil {
+            addSubview(caretView)
+        }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        if let window {
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+                NotificationCenter.default.addObserver(
+                    self, selector: #selector(windowKeyStateChanged), name: name, object: window
+                )
+            }
+        }
+        updateCaretColor()
+        updateCaret(restartPulse: true)
+    }
+
+    @objc private func windowKeyStateChanged() {
+        updateCaret(restartPulse: true)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        updateCaret(restartPulse: true)
+        return accepted
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        updateCaret(restartPulse: true)
+        return resigned
+    }
+
+    override func setSelectedRanges(
+        _ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool
+    ) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        updateCaret(restartPulse: true)
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        updateCaret(restartPulse: true)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateCaretColor()
+    }
+
+    private func updateCaretColor() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            caretView.layer?.backgroundColor = NSColor.labelColor
+                .withAlphaComponent(PromptPadStyle.caretOpacity).cgColor
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        updateCaret(restartPulse: false)
+    }
+
+    /// Positions the bar now and again on the next run-loop turn: inset/width changes and
+    /// edits can leave TextKit's layout one pass behind, which would strand the bar.
+    private func updateCaret(restartPulse: Bool) {
+        positionCaret(restartPulse: restartPulse)
+        DispatchQueue.main.async { [weak self] in
+            self?.positionCaret(restartPulse: false)
+        }
+    }
+
+    private func positionCaret(restartPulse: Bool) {
+        guard let window else {
+            caretView.isHidden = true
+            return
+        }
+        let selection = selectedRange()
+        let visible = selection.length == 0 && window.isKeyWindow && window.firstResponder === self
+        caretView.isHidden = !visible
+        guard visible else {
+            caretView.layer?.removeAnimation(forKey: "pulse")
+            return
+        }
+
+        let frame = caretRect(at: selection.location)
+        if frame != lastCaretFrame {
+            caretView.frame = frame
+        }
+        if frame != lastCaretFrame || restartPulse || caretView.layer?.animation(forKey: "pulse") == nil {
+            lastCaretFrame = frame
+            startPulse()
+        }
+    }
+
+    /// Fully visible right after the cursor moves (like the system caret), then a slow fade
+    /// out and back, forever. Steady when Reduce Motion is on.
+    private func startPulse() {
+        guard let layer = caretView.layer else { return }
+        layer.removeAnimation(forKey: "pulse")
+        layer.opacity = 1
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = PromptPadStyle.caretPulseMinimumOpacity
+        pulse.duration = PromptPadStyle.caretPulseHalfPeriod
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        pulse.beginTime = CACurrentMediaTime() + 0.5  // hold solid briefly after each move
+        layer.add(pulse, forKey: "pulse")
+    }
+
+    /// Caret rectangle in view coordinates for an insertion point at `location` (TextKit 1).
+    private func caretRect(at location: Int) -> NSRect {
+        guard let layoutManager, let textContainer else { return .zero }
+        layoutManager.ensureLayout(for: textContainer)
+
+        let text = string as NSString
+        let lineHeight = layoutManager.defaultLineHeight(
+            for: font ?? .systemFont(ofSize: PromptPadStyle.editorFontSize)
+        )
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        let endsWithNewline = text.length > 0
+            && [0x0A, 0x0D].contains(text.character(at: text.length - 1))
+
+        if text.length == 0 || (location >= text.length && endsWithNewline) {
+            let extra = layoutManager.extraLineFragmentRect
+            x = extra.minX
+            y = extra.minY
+        } else {
+            let characterIndex = min(location, text.length - 1)
+            let glyphIndex = layoutManager.glyphIndexForCharacter(at: characterIndex)
+            let lineRect = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: nil)
+            let glyphRect = layoutManager.boundingRect(
+                forGlyphRange: NSRange(location: glyphIndex, length: 1), in: textContainer
+            )
+            y = lineRect.minY
+            x = location >= text.length ? glyphRect.maxX : glyphRect.minX
+        }
+
+        let origin = textContainerOrigin
+        return NSRect(
+            x: (origin.x + x).rounded(),
+            y: (origin.y + y).rounded(),
+            width: PromptPadStyle.caretWidth,
+            height: lineHeight.rounded()
+        )
+    }
+
     /// Keep the text in a centred column as the window resizes.
     override func setFrameSize(_ newSize: NSSize) {
         let inset = NSSize(
@@ -251,6 +415,7 @@ private final class MarkdownTextView: NSTextView {
             textContainerInset = inset
         }
         super.setFrameSize(newSize)
+        updateCaret(restartPulse: false)
     }
 
     /// "-" then space at the start of a line becomes "‣ ". Routed through insertText with a

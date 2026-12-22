@@ -37,6 +37,8 @@ State → [HANDOFF.md](HANDOFF.md); history → [CHANGELOG.md](CHANGELOG.md). Cl
 - [x] typed text in light grey, the cursor's line in a darker grey. Done: `EditorLineFocus` picks the source line(s) under the cursor/selection, shaded with TextKit 1 temporary attributes (display only); opacities in `PromptPadStyle`; `EditorLineFocusTests` (10) and `swift test` passed; seen on screen 2026-12-22.
 - [x] centred poetry-style column (text starts/ends ~25% in). Done: `PromptPadStyle.editorHorizontalInset` applied on resize in editor and preview; tests + smoke screenshot (edit and preview) checked.
 - [x] "-" + space at line start → "‣". Done: `BulletAutoformat` + `BulletAutoformatTests` (8); editor routes it through `insertText` so ⌘Z undoes it; `swift test` passed. Typing not observed on screen yet.
-- [x] navbar words in the same font. Done: `NavbarControls.swift` draws menus and the Edit/Preview switch in Georgia; smoke screenshot checked.
+- [x] navbar words in the same font. Done, then superseded the same day by the icon-only navbar.
 - [x] line spacing +10%. Done: 8 → 11.3 pt (pitch 33 → 36.3 pt), pinned by `testLinePitchIsTenPercentAboveOriginal`.
+- [x] navbar: no words, bigger symbols. Done: `NavbarLabel` / `DisplayModeToggle` are icon-only at `navbarIconSize` 19 pt (pencil/eye for Edit/Preview) with tooltips + accessibility labels; smoke screenshot checked.
+- [x] slow, pulsing, thick grey bar cursor. Done: `MarkdownTextView` hides the system caret and draws a 3 pt grey bar with a 1 s fade-out/fade-in opacity animation; screenshot frame-diff confirmed position (end of text) and pulse.
 - [ ] split Markdown tests out of `EditorPersistenceTests.swift` (KNOWN_ISSUES #3).

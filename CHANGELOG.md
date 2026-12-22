@@ -6,11 +6,15 @@ User-visible changes, newest first. Version source: `VERSION`. Release process:
 ## [Unreleased]
 
 ### 2026-12-22
+- **Icon-only navbar:** Stashed, Import, Export and the Edit (pencil) / Preview (eye) switch are
+  larger SF Symbols without words; titles remain as tooltips and VoiceOver labels.
+- **Pulsing bar cursor:** the system caret is replaced by a thick (3 pt) grey bar that fades out
+  and back every 2 s; solid right after it moves, steady with Reduce Motion, hidden when the
+  window is inactive or text is selected.
 - **Poetry column:** text (editor and preview) sits in a centred column half the window wide.
 - **Bullets:** typing "-" then space at the start of a line turns the dash into "‣" (⌘Z undoes it).
-- **Navbar** words (Stashed, Import, Export, Edit/Preview) use the editor's Georgia; the Edit/Preview
-  switch and menus are drawn in SwiftUI so the font applies. Fixed the Export menu stretching
-  across the bar.
+- **Navbar** controls drawn in SwiftUI (were AppKit styles that ignore fonts/sizes). Fixed the
+  Export menu stretching across the bar.
 - **Line spacing** +10% (line pitch 33 → 36.3 pt).
 - **Current-line focus:** editor text is light grey; the line holding the cursor (or every line a
   selection touches) is a darker grey. Display-only colouring; the stored text is unchanged.
