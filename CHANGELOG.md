@@ -6,6 +6,11 @@ User-visible changes, newest first. Version source: `VERSION`. Release process:
 ## [Unreleased]
 
 ### 2026-12-22
+- **Daily clean slate:** on launch, a page last edited on an earlier day is stashed (dated `.md` in
+  `~/Library/Application Support/PromptPad/Stash/`) and the editor opens empty. New "Stashed" menu
+  restores any earlier page or shows the folder in Finder.
+- **Dustbin** (bottom-right): clears the page into the stash with a crumple animation, Finder's
+  empty-trash sound and a bouncing full bin.
 - Agent workflow: `CLAUDE.md`, `HANDOFF.md`, `KNOWN_ISSUES.md`, `docs/decisions/`, four project
   agents, `scripts/verify.sh` one-shot gate, CI, and a `VERSION` file read by `build-app.sh`
   (`CFBundleVersion` is now the commit count).

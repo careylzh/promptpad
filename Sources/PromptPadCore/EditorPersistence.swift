@@ -35,6 +35,11 @@ public struct FileEditorPersistence: EditorPersistence {
         return try String(contentsOf: fileURL, encoding: .utf8)
     }
 
+    /// When the stored document was last written, or nil if it does not exist yet.
+    public func lastModified() -> Date? {
+        (try? fileManager.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
+    }
+
     public func saveText(_ text: String) throws {
         let directoryURL = fileURL.deletingLastPathComponent()
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)

@@ -33,9 +33,17 @@ private struct EditorWindow: View {
     @State private var isExporting = false
     @State private var exportDocument = PromptDocument(text: "")
     @State private var exportFormat: PromptExportFormat = .markdown
+    @State private var isCrumpling = false
+    @State private var stashedNotes: [StashedNote] = []
+    @State private var stashError: StashError?
+    private let stash: NoteStash
+    private let stashDirectory: URL?
 
     init() {
-        _editor = StateObject(wrappedValue: Self.makeEditorModel())
+        let setup = Self.makeEditorSetup()
+        _editor = StateObject(wrappedValue: setup.editor)
+        stash = setup.stash
+        stashDirectory = setup.stashDirectory
     }
 
     var body: some View {
@@ -46,6 +54,15 @@ private struct EditorWindow: View {
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
+
+                    StashMenu(
+                        notes: stashedNotes,
+                        stashDirectory: stashDirectory,
+                        onRestore: restoreStashedNote
+                    )
+                    .fixedSize()
+                    .padding(.top, 18)
+                    .padding(.trailing, 10)
 
                     Button {
                         isImporting = true
@@ -92,7 +109,22 @@ private struct EditorWindow: View {
                         StructuredMarkdownPreviewView(markdown: editor.text)
                     }
                 }
+                .modifier(CrumpleIntoBin(isCrumpling: isCrumpling))
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            DustbinButton(isEnabled: !NoteStashPolicy.isBlank(editor.text) && !isCrumpling) {
+                throwPageInBin()
+            }
+            .padding(18)
+        }
+        .onAppear(perform: refreshStashedNotes)
+        .alert(item: $stashError) { error in
+            Alert(
+                title: Text("Couldn't Stash Notes"),
+                message: Text("Your text was left in place. \(error.message)"),
+                dismissButton: .default(Text("OK"))
+            )
         }
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
@@ -144,12 +176,23 @@ private struct EditorWindow: View {
         }
     }
 
-    private static func makeEditorModel() -> PromptEditorModel {
+    private struct EditorSetup {
+        let editor: PromptEditorModel
+        let stash: NoteStash
+        let stashDirectory: URL?
+    }
+
+    private static func makeEditorSetup() -> EditorSetup {
         if let smokeFixture = previewSmokeFixture(for: ProcessInfo.processInfo.arguments) {
-            return PromptEditorModel(
-                text: smokeFixture,
-                displayMode: .preview,
-                persistence: TransientEditorPersistence()
+            // Smoke runs never touch the real document or the real stash.
+            return EditorSetup(
+                editor: PromptEditorModel(
+                    text: smokeFixture,
+                    displayMode: .preview,
+                    persistence: TransientEditorPersistence()
+                ),
+                stash: InMemoryNoteStash(),
+                stashDirectory: nil
             )
         }
 
@@ -166,8 +209,18 @@ private struct EditorWindow: View {
                 inApplicationSupportDirectory: supportDirectory
             )
             let persistence = FileEditorPersistence(fileURL: documentURL, fileManager: fileManager)
-            return (try? PromptEditorModel(loadingFrom: persistence))
+            let stashDirectory = FileNoteStash.directoryURL(inApplicationSupportDirectory: supportDirectory)
+            let stash = FileNoteStash(directoryURL: stashDirectory, fileManager: fileManager)
+            let editor = (try? PromptEditorModel(loadingFrom: persistence))
                 ?? PromptEditorModel(persistence: persistence)
+            // Clean slate each day: yesterday's page moves to the stash, never deleted.
+            // If stashing fails the text stays on the page.
+            try? editor.startFreshIfStale(
+                lastModified: persistence.lastModified(),
+                now: Date(),
+                stash: stash
+            )
+            return EditorSetup(editor: editor, stash: stash, stashDirectory: stashDirectory)
         } catch {
             preconditionFailure("Unable to resolve Application Support storage: \(error)")
         }
@@ -181,6 +234,38 @@ private struct EditorWindow: View {
             return markdownPreviewSmokeFixture
         }
         return nil
+    }
+
+    private func throwPageInBin() {
+        guard !isCrumpling else { return }
+        withAnimation(.easeIn(duration: DustbinAnimation.crumpleDuration)) {
+            isCrumpling = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + DustbinAnimation.crumpleDuration) {
+            do {
+                try editor.stashAndClear(into: stash, date: Date())
+            } catch {
+                stashError = StashError(message: error.localizedDescription)
+            }
+            refreshStashedNotes()
+            withAnimation(.easeOut(duration: 0.2)) {
+                isCrumpling = false
+            }
+        }
+    }
+
+    private func restoreStashedNote(_ note: StashedNote) {
+        do {
+            try editor.restore(note, from: stash, date: Date())
+            editor.displayMode = .edit
+        } catch {
+            stashError = StashError(message: error.localizedDescription)
+        }
+        refreshStashedNotes()
+    }
+
+    private func refreshStashedNotes() {
+        stashedNotes = (try? stash.notes()) ?? []
     }
 
     private func exportCurrentPrompt(as format: PromptExportFormat) {
@@ -276,6 +361,11 @@ private var editorBackgroundColor: Color {
 }
 
 private struct ExportError: Identifiable {
+    let id = UUID()
+    let message: String
+}
+
+private struct StashError: Identifiable {
     let id = UUID()
     let message: String
 }

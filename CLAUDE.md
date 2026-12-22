@@ -12,6 +12,8 @@ SwiftPM only — no Xcode project, no third-party dependencies (`Package.swift`,
 - `Sources/PromptPadCore/` — all testable logic: persistence (`EditorPersistence.swift`), the editor
   model + import/export + Cmd+B bold (`PromptEditorModel.swift`), the Markdown preview parser
   (`MarkdownPreviewContent.swift`), style tokens.
+  `NoteStash.swift` keeps earlier pages as dated `.md` files in `…/PromptPad/Stash/` (daily clean
+  slate on launch, dustbin, restore) — never deletes user text.
 - `Sources/PromptPad/` — thin SwiftUI/AppKit shell: `PromptPadApp.swift` (entry, model wiring,
   smoke fixtures, import/export UI), `PromptEditorView.swift`, `StructuredMarkdownPreviewView.swift`.
 - `Tests/PromptPadCoreTests/` — XCTest. Product spec: `tasks/prd-promptpad-macos-app.md`.
@@ -25,7 +27,7 @@ scripts/verify.sh --ios    # + iOS compile (optional; only when touching #if os(
 One line per step; full logs in `.build/verify/<step>.log` — open a log only when its step FAILs.
 - **`swift test` ends with "Test run with 0 tests … passed"** — that is swift-testing's empty
   run, NOT the result. The XCTest line `Executed N tests, with 0 failures` is the real count
-  (verify.sh prints it). Baseline: 42 tests (2026-12-22); a drop means tests were lost.
+  (verify.sh prints it). Baseline: 55 tests (2026-12-22); a drop means tests were lost.
 - `--disable-sandbox` + repo-local `CLANG_MODULE_CACHE_PATH` avoid sandbox cache-write failures;
   verify.sh and the build scripts already set both.
 - Check the real exit code (`…; echo EXIT=$?`), never a piped `tail`'s.
@@ -58,7 +60,9 @@ prove the preview looks right.** Add new preview syntax to `markdownPreviewSmoke
 ## Invariants — do not break
 - **Never launch the app without a smoke flag in automation.** A plain launch autosaves to the
   user's real document, `~/Library/Application Support/PromptPad/prompt.txt`, on every keystroke.
-  Tests use in-memory persistence; never point a test at the real path.
+  A plain launch can also move yesterday's page into `…/PromptPad/Stash/`.
+  Tests use in-memory persistence / `InMemoryNoteStash`; never point a test at the real paths.
+- **User text is never deleted** — clearing means stashing; restoring stashes the current page first.
 - **Logic lives in PromptPadCore, with a test.** Views render; they do not parse Markdown, transform
   text, or touch files. A behaviour that can't be tested from Core is a design smell — say so.
 - **Raw text is sacred.** The editor stores exactly what was typed; preview parsing is read-only and

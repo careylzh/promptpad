@@ -42,6 +42,43 @@ public final class PromptEditorModel: ObservableObject {
         text = importedText
     }
 
+    /// Moves the current text into `stash`, then clears and saves the editor. The text is only
+    /// cleared after the stash write succeeds, so a failure never loses it.
+    public func stashAndClear(into stash: NoteStash, date: Date) throws {
+        try stash.stash(text, date: date)
+        text = ""
+        selection = .zero
+        try persistence.saveText(text)
+    }
+
+    /// Opens on a clean slate when the document was last edited on an earlier day: the old text
+    /// is stashed under its last-edited date. Returns true if it started fresh.
+    @discardableResult
+    public func startFreshIfStale(
+        lastModified: Date?,
+        now: Date,
+        stash: NoteStash,
+        calendar: Calendar = .current
+    ) throws -> Bool {
+        guard NoteStashPolicy.shouldStartFresh(
+            text: text, lastModified: lastModified, now: now, calendar: calendar
+        ), let lastModified else {
+            return false
+        }
+        try stashAndClear(into: stash, date: lastModified)
+        return true
+    }
+
+    /// Swaps a stashed note back into the editor. Current text (if any) is stashed first, so
+    /// nothing is lost; the restored note leaves the stash so it is not duplicated.
+    public func restore(_ note: StashedNote, from stash: NoteStash, date: Date) throws {
+        try stash.stash(text, date: date)
+        text = note.text
+        selection = .zero
+        try persistence.saveText(text)
+        try stash.remove(note)
+    }
+
     public func applyMarkdownBold() {
         let edit = MarkdownBoldEdit.apply(to: text, selection: selection)
         text = edit.text
