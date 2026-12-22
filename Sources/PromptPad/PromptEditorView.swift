@@ -241,6 +241,31 @@ private struct PlainTextEditor: NSViewRepresentable {
 private final class MarkdownTextView: NSTextView {
     var onApplyMarkdownBold: (() -> Void)?
 
+    /// Keep the text in a centred column as the window resizes.
+    override func setFrameSize(_ newSize: NSSize) {
+        let inset = NSSize(
+            width: PromptPadStyle.editorHorizontalInset(forWidth: newSize.width),
+            height: PromptPadStyle.editorPadding
+        )
+        if textContainerInset != inset {
+            textContainerInset = inset
+        }
+        super.setFrameSize(newSize)
+    }
+
+    /// "-" then space at the start of a line becomes "‣ ". Routed through insertText with a
+    /// replacement range so it is one undoable edit and delegates see a normal text change.
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        let typed = (string as? String) ?? (string as? NSAttributedString)?.string
+        let selected = selectedRange()
+        if typed == " ", replacementRange.location == NSNotFound, selected.length == 0,
+           let dash = BulletAutoformat.dashRangeToReplace(in: self.string, cursor: selected.location) {
+            super.insertText(BulletAutoformat.bullet + " ", replacementRange: dash)
+            return
+        }
+        super.insertText(string, replacementRange: replacementRange)
+    }
+
     override func keyDown(with event: NSEvent) {
         if event.isCommandB {
             onApplyMarkdownBold?()
@@ -268,7 +293,7 @@ private struct PlainTextEditor: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextView {
-        let textView = UITextView()
+        let textView = ColumnTextView()
         textView.delegate = context.coordinator
         textView.text = text
         textView.backgroundColor = .clear
@@ -347,6 +372,21 @@ private struct PlainTextEditor: UIViewRepresentable {
         return NSRange(location: location, length: length)
     }
 
+    /// Keeps the text in a centred column as the view resizes.
+    final class ColumnTextView: UITextView {
+        override func layoutSubviews() {
+            let side = PromptPadStyle.editorHorizontalInset(forWidth: bounds.width)
+            let inset = UIEdgeInsets(
+                top: PromptPadStyle.editorPadding, left: side,
+                bottom: PromptPadStyle.editorPadding, right: side
+            )
+            if textContainerInset != inset {
+                textContainerInset = inset
+            }
+            super.layoutSubviews()
+        }
+    }
+
     @MainActor
     final class Coordinator: NSObject, UITextViewDelegate {
         var text: Binding<String>
@@ -357,6 +397,18 @@ private struct PlainTextEditor: UIViewRepresentable {
         init(text: Binding<String>, selection: Binding<EditorSelection>) {
             self.text = text
             self.selection = selection
+        }
+
+        func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
+            guard replacement == " ", range.length == 0,
+                  let dash = BulletAutoformat.dashRangeToReplace(in: textView.text, cursor: range.location),
+                  let start = textView.position(from: textView.beginningOfDocument, offset: dash.location),
+                  let end = textView.position(from: start, offset: dash.length),
+                  let dashRange = textView.textRange(from: start, to: end) else {
+                return true
+            }
+            textView.replace(dashRange, withText: BulletAutoformat.bullet + " ")
+            return false
         }
 
         func textViewDidChange(_ textView: UITextView) {

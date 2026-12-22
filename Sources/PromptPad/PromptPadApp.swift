@@ -60,19 +60,18 @@ private struct EditorWindow: View {
                         stashDirectory: stashDirectory,
                         onRestore: restoreStashedNote
                     )
-                    .fixedSize()
                     .padding(.top, 18)
-                    .padding(.trailing, 10)
+                    .padding(.trailing, 14)
 
                     Button {
                         isImporting = true
                     } label: {
-                        Label("Import", systemImage: "square.and.arrow.down")
+                        NavbarLabel(title: "Import", systemImage: "square.and.arrow.down")
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .help("Import")
                     .padding(.top, 18)
-                    .padding(.trailing, 10)
+                    .padding(.trailing, 14)
 
                     Menu {
                         Button("Markdown...") {
@@ -82,21 +81,14 @@ private struct EditorWindow: View {
                             exportCurrentPrompt(as: .plainText)
                         }
                     } label: {
-                        Label("Export", systemImage: "square.and.arrow.up")
+                        NavbarLabel(title: "Export", systemImage: "square.and.arrow.up", showsMenuIndicator: true)
                     }
-                    .menuStyle(.borderlessButton)
+                    .navbarMenuStyle()
                     .help("Export")
                     .padding(.top, 18)
-                    .padding(.trailing, 10)
+                    .padding(.trailing, 14)
 
-                    Picker("Editor mode", selection: $editor.displayMode) {
-                        ForEach(EditorDisplayMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 164)
+                    DisplayModeToggle(mode: $editor.displayMode)
                     .padding(.top, 18)
                     .padding(.trailing, 22)
                 }
@@ -188,7 +180,7 @@ private struct EditorWindow: View {
             return EditorSetup(
                 editor: PromptEditorModel(
                     text: smokeFixture,
-                    displayMode: .preview,
+                    displayMode: ProcessInfo.processInfo.arguments.contains("--smoke-edit-mode") ? .edit : .preview,
                     persistence: TransientEditorPersistence()
                 ),
                 stash: InMemoryNoteStash(),

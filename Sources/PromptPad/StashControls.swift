@@ -115,9 +115,9 @@ struct StashMenu: View {
             }
             #endif
         } label: {
-            Label("Stashed", systemImage: "archivebox")
+            NavbarLabel(title: "Stashed", systemImage: "archivebox", showsMenuIndicator: true)
         }
-        .menuStyle(.borderlessButton)
+        .navbarMenuStyle()
         .help("Stashed notes — earlier pages, kept out of sight")
     }
 

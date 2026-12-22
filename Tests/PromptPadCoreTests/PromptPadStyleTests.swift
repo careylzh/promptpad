@@ -10,4 +10,21 @@ final class PromptPadStyleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(PromptPadStyle.editorFontSize, 20)
         XCTAssertGreaterThanOrEqual(PromptPadStyle.editorPadding, 32)
     }
+
+    func testTextColumnIsCentredHalfOfWindow() {
+        // 920 pt default window: 230 pt each side leaves a 460 pt column.
+        XCTAssertEqual(PromptPadStyle.editorHorizontalInset(forWidth: 920), 230, accuracy: 0.001)
+        XCTAssertEqual(PromptPadStyle.editorHorizontalInset(forWidth: 1600), 400, accuracy: 0.001)
+    }
+
+    func testTextColumnNeverLosesBasePadding() {
+        XCTAssertEqual(PromptPadStyle.editorHorizontalInset(forWidth: 60), PromptPadStyle.editorPadding)
+        XCTAssertEqual(PromptPadStyle.editorHorizontalInset(forWidth: 0), PromptPadStyle.editorPadding)
+    }
+
+    func testLinePitchIsTenPercentAboveOriginal() {
+        let georgiaNaturalLineHeight = 25.0
+        let original = georgiaNaturalLineHeight + 8
+        XCTAssertEqual(georgiaNaturalLineHeight + PromptPadStyle.editorLineSpacing, original * 1.1, accuracy: 0.001)
+    }
 }

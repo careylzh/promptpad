@@ -6,6 +6,12 @@ User-visible changes, newest first. Version source: `VERSION`. Release process:
 ## [Unreleased]
 
 ### 2026-12-22
+- **Poetry column:** text (editor and preview) sits in a centred column half the window wide.
+- **Bullets:** typing "-" then space at the start of a line turns the dash into "‣" (⌘Z undoes it).
+- **Navbar** words (Stashed, Import, Export, Edit/Preview) use the editor's Georgia; the Edit/Preview
+  switch and menus are drawn in SwiftUI so the font applies. Fixed the Export menu stretching
+  across the bar.
+- **Line spacing** +10% (line pitch 33 → 36.3 pt).
 - **Current-line focus:** editor text is light grey; the line holding the cursor (or every line a
   selection touches) is a darker grey. Display-only colouring; the stored text is unchanged.
 - **Clean slate on every launch:** the previous page is stashed (dated `.md` in

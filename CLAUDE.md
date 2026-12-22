@@ -27,7 +27,7 @@ scripts/verify.sh --ios    # + iOS compile (optional; only when touching #if os(
 One line per step; full logs in `.build/verify/<step>.log` — open a log only when its step FAILs.
 - **`swift test` ends with "Test run with 0 tests … passed"** — that is swift-testing's empty
   run, NOT the result. The XCTest line `Executed N tests, with 0 failures` is the real count
-  (verify.sh prints it). Baseline: 65 tests (2026-12-22); a drop means tests were lost.
+  (verify.sh prints it). Baseline: 76 tests (2026-12-22); a drop means tests were lost.
 - `--disable-sandbox` + repo-local `CLANG_MODULE_CACHE_PATH` avoid sandbox cache-write failures;
   verify.sh and the build scripts already set both.
 - Check the real exit code (`…; echo EXIT=$?`), never a piped `tail`'s.
@@ -52,6 +52,7 @@ One line per step; full logs in `.build/verify/<step>.log` — open a log only w
 ```bash
 swift run PromptPad --markdown-preview-smoke   # every supported syntax, opened in Preview
 swift run PromptPad --line-break-smoke         # blank-line / hard-break / divider cases
+# add --smoke-edit-mode to open either fixture in Edit mode (editor column, line shading, navbar)
 ```
 Both load a fixture through `TransientEditorPersistence` — they never read or write the real
 document. Screenshot the window (computer-use) to verify rendering; **a green test run does not

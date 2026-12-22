@@ -5,6 +5,7 @@ struct StructuredMarkdownPreviewView: View {
     let markdown: String
 
     var body: some View {
+        GeometryReader { geometry in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: PromptPadStyle.editorLineSpacing) {
                 ForEach(Array(content.blocks.enumerated()), id: \.offset) { _, block in
@@ -87,7 +88,9 @@ struct StructuredMarkdownPreviewView: View {
             .foregroundStyle(.secondary)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(PromptPadStyle.editorPadding)
+            .padding(.horizontal, PromptPadStyle.editorHorizontalInset(forWidth: geometry.size.width))
+            .padding(.vertical, PromptPadStyle.editorPadding)
+        }
         }
         .accessibilityLabel("Markdown preview")
     }
