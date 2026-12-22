@@ -7,6 +7,9 @@ CONFIGURATION="${CONFIGURATION:-release}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="${DIST_DIR:-"${ROOT_DIR}/dist"}"
 APP_OUTPUT_PATH="${APP_OUTPUT_PATH:-"${DIST_DIR}/${APP_NAME}.app"}"
+APP_VERSION="$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION" 2>/dev/null || true)"
+APP_VERSION="${APP_VERSION:-0.0.0}"
+BUILD_NUMBER="$(git -C "${ROOT_DIR}" rev-list --count HEAD 2>/dev/null || echo 1)"
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-"${ROOT_DIR}/.build/module-cache"}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -57,9 +60,9 @@ cat >"${APP_OUTPUT_PATH}/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.1.0</string>
+  <string>${APP_VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>${BUILD_NUMBER}</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSHighResolutionCapable</key>

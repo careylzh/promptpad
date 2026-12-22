@@ -1,4 +1,8 @@
-promptpad: 
+# TODO — open work queue
+
+State → [HANDOFF.md](HANDOFF.md); history → [CHANGELOG.md](CHANGELOG.md). Close items per CLAUDE.md ▸ Conventions.
+
+## Done
 - [x] query how is persistence implemented now. Done: documented current local UTF-8 file storage, restore, autosave, import, and error-handling behavior.
 - [x] double empty line in edit mode = line dash across the app in preview. Done: two blank lines render a divider; `swift test` passed.
 - [x] support table syntax in preview. Done: pipe tables render as native grids; `swift test` passed.
@@ -26,3 +30,8 @@ promptpad:
     * [x] escaped Markdown characters. Done: escaped punctuation renders literally without emphasis or link semantics; coverage added.
     * [x] hard line breaks. Done: two-space Markdown line breaks render as newlines with coverage.
 * [x] add image icon to app. Done: the generated PromptPad icon is packaged as native ICNS sizes, bundled, and declared in `Info.plist` by the app build script.
+
+## Open
+- [ ] stash old notes on open: start each day on a clean slate; earlier text is kept, not deleted, and can be reopened.
+- [ ] dustbin button, bottom-right (SF Symbol, gray overlay): clears the editor with a cute classic-Mac/Win98-style animation; cleared text is stashed, not lost.
+- [ ] split Markdown tests out of `EditorPersistenceTests.swift` (KNOWN_ISSUES #3).

@@ -1,0 +1,26 @@
+# Changelog
+
+User-visible changes, newest first. Version source: `VERSION`. Release process:
+`.claude/agents/release-steward.md`. No tags yet; the app builds as `0.1.0`.
+
+## [Unreleased]
+
+### 2026-12-22
+- Agent workflow: `CLAUDE.md`, `HANDOFF.md`, `KNOWN_ISSUES.md`, `docs/decisions/`, four project
+  agents, `scripts/verify.sh` one-shot gate, CI, and a `VERSION` file read by `build-app.sh`
+  (`CFBundleVersion` is now the commit count).
+
+### 2026-06-30
+- Preview preserves source line breaks; Markdown preview smoke fixtures
+  (`--markdown-preview-smoke`, `--line-break-smoke`).
+- App icon bundled as native ICNS.
+- Full Markdown preview: emphasis, strikethrough, headings, inline + fenced code, blockquotes,
+  ordered / unordered / nested / task lists, links, autolinks, images, rules, escapes, hard
+  breaks, pipe tables; blank line → spacer, two blank lines → divider.
+- `scripts/build-app.sh` (ad-hoc-signed `dist/PromptPad.app`) and `scripts/package-dmg.sh`, both
+  self-validating.
+
+### 2026-05-15
+- Initial app from the PRD (US-001…US-010): single-window SwiftUI shell, reusable
+  `PromptPadCore`, single local document with autosave, NSTextView editor, Cmd+B bold,
+  Edit/Preview modes, `.md`/`.txt` import and export, DMG packaging.
