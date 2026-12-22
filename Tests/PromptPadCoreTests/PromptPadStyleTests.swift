@@ -33,4 +33,10 @@ final class PromptPadStyleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(PromptPadStyle.caretPulseHalfPeriod * 2, 1.5, "slower than the ~1 s system blink")
         XCTAssertLessThan(PromptPadStyle.caretPulseMinimumOpacity, PromptPadStyle.caretOpacity)
     }
+
+    func testEmptyPagePromptIsVeryLightGrey() {
+        XCTAssertEqual(PromptPadStyle.emptyPagePrompt, "What's on your mind right now?")
+        XCTAssertLessThan(PromptPadStyle.emptyPagePromptOpacity, PromptPadStyle.editorTextOpacity,
+                          "lighter than typed text")
+    }
 }

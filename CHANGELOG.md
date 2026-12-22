@@ -6,6 +6,8 @@ User-visible changes, newest first. Version source: `VERSION`. Release process:
 ## [Unreleased]
 
 ### 2026-12-22
+- **Empty-page prompt:** "What's on your mind right now?" in very light grey Georgia, centred, while
+  the page is empty in Edit mode; fades away on the first keystroke.
 - **Icon-only navbar:** Stashed, Import, Export and the Edit (pencil) / Preview (eye) switch are
   larger SF Symbols without words; titles remain as tooltips and VoiceOver labels.
 - **Pulsing bar cursor:** the system caret is replaced by a thick (3 pt) grey bar that fades out

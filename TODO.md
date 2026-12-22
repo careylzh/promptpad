@@ -41,4 +41,5 @@ State → [HANDOFF.md](HANDOFF.md); history → [CHANGELOG.md](CHANGELOG.md). Cl
 - [x] line spacing +10%. Done: 8 → 11.3 pt (pitch 33 → 36.3 pt), pinned by `testLinePitchIsTenPercentAboveOriginal`.
 - [x] navbar: no words, bigger symbols. Done: `NavbarLabel` / `DisplayModeToggle` are icon-only at `navbarIconSize` 19 pt (pencil/eye for Edit/Preview) with tooltips + accessibility labels; smoke screenshot checked.
 - [x] slow, pulsing, thick grey bar cursor. Done: `MarkdownTextView` hides the system caret and draws a 3 pt grey bar with a 1 s fade-out/fade-in opacity animation; screenshot frame-diff confirmed position (end of text) and pulse.
+- [x] centred empty-page prompt "What's on your mind right now?" in very light grey. Done: `EmptyPagePrompt` overlay (edit mode, empty text, click-through); `--empty-page-smoke` screenshot checked.
 - [ ] split Markdown tests out of `EditorPersistenceTests.swift` (KNOWN_ISSUES #3).

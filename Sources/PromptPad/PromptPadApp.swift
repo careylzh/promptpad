@@ -102,6 +102,13 @@ private struct EditorWindow: View {
                     }
                 }
                 .modifier(CrumpleIntoBin(isCrumpling: isCrumpling))
+                .overlay {
+                    if editor.displayMode == .edit && editor.text.isEmpty && !isCrumpling {
+                        EmptyPagePrompt()
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.35), value: editor.text.isEmpty)
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -180,7 +187,8 @@ private struct EditorWindow: View {
             return EditorSetup(
                 editor: PromptEditorModel(
                     text: smokeFixture,
-                    displayMode: ProcessInfo.processInfo.arguments.contains("--smoke-edit-mode") ? .edit : .preview,
+                    displayMode: ProcessInfo.processInfo.arguments.contains(where: { ["--smoke-edit-mode", "--empty-page-smoke"].contains($0) })
+                        ? .edit : .preview,
                     persistence: TransientEditorPersistence()
                 ),
                 stash: InMemoryNoteStash(),
@@ -219,6 +227,9 @@ private struct EditorWindow: View {
     }
 
     private static func previewSmokeFixture(for arguments: [String]) -> String? {
+        if arguments.contains("--empty-page-smoke") {
+            return ""
+        }
         if arguments.contains("--line-break-smoke") {
             return lineBreakSmokeFixture
         }
@@ -300,6 +311,20 @@ private struct EditorWindow: View {
         } catch {
             importError = ImportError(message: error.localizedDescription)
         }
+    }
+}
+
+/// Centred, very light invitation on an empty page; clicks pass through to the editor.
+private struct EmptyPagePrompt: View {
+    var body: some View {
+        Text(PromptPadStyle.emptyPagePrompt)
+            .font(.custom(PromptPadStyle.editorFontName, size: PromptPadStyle.emptyPagePromptFontSize))
+            .foregroundStyle(Color.primary.opacity(PromptPadStyle.emptyPagePromptOpacity))
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, PromptPadStyle.editorPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

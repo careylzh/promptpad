@@ -15,6 +15,11 @@ public enum PromptPadStyle {
     public static let caretPulseHalfPeriod: Double = 1.0  // seconds to fade out (and again to fade in)
     public static let caretPulseMinimumOpacity: Double = 0.12
 
+    /// Placeholder shown centred on an empty page.
+    public static let emptyPagePrompt = "What's on your mind right now?"
+    public static let emptyPagePromptFontSize: Double = 30
+    public static let emptyPagePromptOpacity: Double = 0.16  // very light grey
+
     /// Navbar items are icon-only SF Symbols at this point size.
     public static let navbarIconSize: Double = 19
     /// Text sits in a centred column this fraction of the window wide (poetry-style margins).
